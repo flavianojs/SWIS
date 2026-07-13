@@ -18,6 +18,7 @@ option(PREP "Enable Instrumentation" OFF)
 # Source files
 set(SOURCES     source/mod_global.f90
                 source/bogoliubov_transf.f90
+                source/two_magnon_Szz.f90
                 source/spinwavesNonCol.f90
                 )
 

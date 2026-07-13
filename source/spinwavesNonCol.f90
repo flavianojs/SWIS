@@ -7,6 +7,8 @@ program dispersion
 !$ use omp_lib
    implicit none
    external :: bogoliubov_transf
+   external :: two_magnon_Szz             
+   external :: compute_two_magnon_spectrum
 !$ integer :: nthreads,mythread
 !$ integer(kind = OMP_lock_kind) :: lck
    integer :: i,j,m, info=0, SDIM 
@@ -127,6 +129,13 @@ program dispersion
    end do !do i=1, effnkpt: Loop over k points
 !$omp end do
 !$omp end parallel
+
+   ! Uses rightevectorTOT(effnkpt, twonaucell, twonaucell) and
+   !      evaluesTOT(effnkpt, twonaucell)
+   ! which were already filled during the k-point loop (lines 112-113).
+   write(*,*) "Computing two-magnon S^zz spectrum ..."
+   call compute_two_magnon_spectrum(rightevectorTOT, evaluesTOT)
+   ! ---------------------------------------------------------------------
 
    !Storage making
    call outputdata( disp_matrix, disp_imag_matrix, spectra, ine_intensities, expected_valueS, rightevectorTOT, evaluesTOT )
