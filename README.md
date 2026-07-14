@@ -50,6 +50,26 @@ ifx -o main.exe mod_global.o bogoliubov_transf.o spinwavesNonCol.o -qmkl -fopenm
 
 ---
 
+## Using precomputed eigen-data
+
+To store eigenvalues and eigenvectors from a pre-run on a uniform k-point mesh, set the following in your inputcard:
+
+```
+kpoint_mesh = .true.
+save_eigen_data = .true.
+eigen_data_file = 'precomputed_eigen.dat'
+```
+
+Then run a second calculation on a k-path with:
+
+```
+load_eigen_data = .true.
+compute_two_magnon = .true.
+eigen_data_file = 'precomputed_eigen.dat'
+```
+
+This lets the code reuse the BZ mesh eigen-data for two-magnon spectrum computation along the path.
+
 ## How to cite
 
 If you use SWIS in your research, please cite **both** the code and the associated paper:

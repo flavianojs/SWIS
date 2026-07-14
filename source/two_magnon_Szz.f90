@@ -160,6 +160,10 @@ subroutine two_magnon_Szz(kpointindex, nkBZ, evalues_BZ, evecR_BZ, kpoints_BZ, S
          ! v_q1 = evecR_BZ(iq1, 1, naucell+r)  ! lower block, site 1, mode r
          ! u_q2 = evecR_BZ(iq2, 1,         r)
          ! v_q2 = evecR_BZ(iq2, 1, naucell+r)
+         ! u_q1 = evecR_BZ(iq1, 1,         r)  ! upper block, site 1, mode r
+         ! v_q1 = evecR_BZ(iq1, 1+naucell, r)  ! lower block, site 1, mode r
+         ! u_q2 = evecR_BZ(iq2, 1,         r)
+         ! v_q2 = evecR_BZ(iq2, 1+naucell, r)         
          u_q1 = evecR_BZ(iq1, 1,         2)  ! upper block, site 1, mode r
          v_q1 = evecR_BZ(iq1, 2,         1)  ! lower block, site 1, mode r
          u_q2 = evecR_BZ(iq2, 1,         2)
@@ -279,3 +283,59 @@ subroutine compute_two_magnon_spectrum(evecR_all, evalues_all)
    ! -------------------------------------------------------------------------
 
 end subroutine compute_two_magnon_spectrum
+
+! ===========================================================================
+! subroutine compute_two_magnon_spectrum_from_precomputed
+!
+! DRIVER that reads a precomputed BZ mesh of eigenvalues and eigenvectors and
+! computes the two-magnon S^zz spectrum along the current k-point path.
+!
+! Call from spinwavesNonCol.f90 when 'load_eigen_data' is enabled:
+!
+!   call compute_two_magnon_spectrum_from_precomputed(rightevector_BZ, evalues_BZ, kpoints_BZ, nkBZ)
+!
+! ===========================================================================
+subroutine compute_two_magnon_spectrum_from_precomputed(evecR_BZ, evalues_BZ, kpoints_BZ, nkBZ)
+   use mod_global
+   implicit none
+
+   complex(kind=pc), intent(in) :: evecR_BZ(nkBZ, twonaucell, twonaucell)
+   complex(kind=pc), intent(in) :: evalues_BZ(nkBZ, twonaucell)
+   real(kind=pc),    intent(in) :: kpoints_BZ(nkBZ, 3)
+   integer,          intent(in) :: nkBZ
+
+   real(kind=pc) :: Szz_hist(nptomega)
+   real(kind=pc) :: d_omega, path, omega_centre
+   integer        :: i, iomega, j
+   character(len=70) :: fname, suffix
+
+   ! Derive the same suffix as outputdata() uses
+   i = index(inputcardname, "_") + 1
+   j = index(inputcardname, ".") - 1
+   suffix = inputcardname(i:j)
+
+   fname = "two_magnon_" // trim(suffix) // ".dat"
+   open(unit=77, file=fname, status="replace")
+   write(unit=77, fmt="(a)") &
+      "# path(2pi/a)   omega_1(meV)  omega_2(meV) ...   S^zz_2mag(omega_1)  S^zz_2mag(omega_2) ..."
+
+   d_omega = (maxomega - minomega) / real(nptomega, pc)
+
+   path = 0.d0
+   do i = 1, effnkpt
+      path = path + dkpoints(i)
+      call two_magnon_Szz(i, nkBZ, evalues_BZ, evecR_BZ, kpoints_BZ, Szz_hist)
+      write(unit=77, fmt="(f16.8)", advance="no") path / (2.d0*pi)
+      do iomega = 1, nptomega
+         omega_centre = minomega + (real(iomega,pc) - 0.5d0) * d_omega
+         write(unit=77, fmt="(2f16.8)", advance="no") omega_centre, Szz_hist(iomega)
+      end do
+      write(unit=77, fmt=*)
+      if( mod(i, max(effnkpt/10, 1)) == 0 ) &
+         write(*,"(a,i3,a)") "  Two-magnon: ", i*100/effnkpt, "% done"
+   end do
+
+   close(77)
+   write(*,"(2a)") "  Two-magnon spectrum written to: ", trim(fname)
+
+end subroutine compute_two_magnon_spectrum_from_precomputed

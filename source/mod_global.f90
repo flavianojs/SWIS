@@ -49,6 +49,10 @@ module mod_global
    logical :: atoms_distinguisable=.false.
    logical :: constant_energy_plot=.false.
    logical :: circular_cartesian_convertion_factor=.true. !Add the convertion term from circular to catersian spin compenents when computing the neutron scattering cross section
+   logical :: save_eigen_data=.false.
+   logical :: load_eigen_data=.false.
+   logical :: compute_two_magnon=.true.
+   character(len=200) :: eigen_data_file = 'precomputed_eigen.dat'
    integer :: mode=1
    integer :: spin_dyn = 1
    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -206,8 +210,8 @@ contains
          toprint, printD, toprint_Rij, spirit_old_method, atoms_distinguisable, &
          kpoint_mesh, Tneel, neutron_factor, circular_cartesian_convertion_factor, &
          plot_supercell_BZ, &
-      !===== others ======================================================================
-         mode, spin_dyn, zero_toler
+         save_eigen_data, load_eigen_data, compute_two_magnon, eigen_data_file, &
+         mode, spin_dyn, zero_toler 
 
       namelist /input2/ Uweight, syptsMataux, basisname, pairfile, latticefile, n_anisotropy_aux
          
@@ -1075,7 +1079,7 @@ contains
    subroutine kpointsinitialization()
       !Compute and store k points on the chosen path over which the dispersion will be calculated
       implicit none
-      integer :: i, j, counter
+      integer :: i, j, l, counter
       real(kind=pc) :: k(3), prevk(3), pathelement(3), totalpathlength
 
       allocate( symmpts(npath+1,3), nkpt_npath(npath) )
@@ -1087,27 +1091,52 @@ contains
       !Create kpoint mesh (area)
       if( kpoint_mesh ) then
 
-         print "(a,3i4)", " Creating kpoint mesh aroung the first given high symmetry point "
+         print "(a)", " Creating kpoint mesh aroung the first given high symmetry point "
 
-         effnkpt = npt**2
-         allocate( kpoints(effnkpt,3), dkpoints(effnkpt) )
+         if (compute_two_magnon) then
+            effnkpt = npt**sum(dims)
+            allocate( kpoints(effnkpt,3), dkpoints(effnkpt) )
 
-         counter = 0
-         prevk = symmpts(1,:)
-         do i = 1, npt
-            do j = 1, npt
-               counter = counter + 1
+            counter = 0
+            prevk = symmpts(1,:)
+            do i = 0, (npt-1)*dims(1)
+               do j = 0, (npt-1)*dims(2)
+                  do l = 0, (npt-1)*dims(3)
+                     counter = counter + 1
 
-               k = 1.d0*b1*norm2(a1) * ((i-npt/2.d0)/npt) + 1.0d0*b2*norm2(a2) * ((j-npt/2.d0)/npt) + symmpts(1,:)
-            
-               kpoints(counter, :) = k 
-               dkpoints(counter) = norm2(k-prevk)
+                     k = b1*(dble(i)/npt) + b2*(dble(j)/npt) + b3*(dble(l)/npt) + symmpts(1,:)
+                  
+                     kpoints(counter, :) = k 
+                     dkpoints(counter) = norm2(k-prevk)
 
-               prevk = k
-            end do
-         end do
+                     prevk = k
+                  end do
+               end do
+            end do 
 
-      else ! To create a kpoint path instead of an area
+         else
+ 
+            effnkpt = npt**2
+            allocate( kpoints(effnkpt,3), dkpoints(effnkpt) )
+
+            counter = 0
+            prevk = symmpts(1,:)
+            do i = 1, npt
+               do j = 1, npt
+                  counter = counter + 1
+
+                  k = 1.d0*b1*norm2(a1) * ((i-npt/2.d0)/npt) + 1.0d0*b2*norm2(a2) * ((j-npt/2.d0)/npt) + symmpts(1,:)
+               
+                  kpoints(counter, :) = k 
+                  dkpoints(counter) = norm2(k-prevk)
+
+                  prevk = k
+               end do
+            end do 
+
+         end if
+
+      else ! To create a kpoint path instead of a mesh
 
          totalpathlength = 0.d0
          do j = 1, npath
@@ -1162,7 +1191,67 @@ contains
       end if ! if( kpoint_mesh )
 
    end subroutine kpointsinitialization
- 
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+   subroutine save_precomputed_eigen_data(fname, evalues_BZ, evecR_BZ, kpoints_BZ, nkBZ)
+      implicit none
+      character(len=*), intent(in) :: fname
+      integer, intent(in) :: nkBZ
+      complex(kind=pc), intent(in) :: evalues_BZ(nkBZ, twonaucell)
+      complex(kind=pc), intent(in) :: evecR_BZ(nkBZ, twonaucell, twonaucell)
+      real(kind=pc), intent(in) :: kpoints_BZ(nkBZ, 3)
+      integer :: iostat, unit
+
+      unit = 88
+      open(unit=unit, file=trim(fname), status='replace', action='write', form='unformatted', iostat=iostat)
+      if( iostat /= 0 ) then
+         write(*,*) "Error: could not open eigen-data file for writing:", trim(fname)
+         error stop
+      end if
+      write(unit) nkBZ, naucell, twonaucell
+      write(unit) kpoints_BZ
+      write(unit) evalues_BZ
+      write(unit) evecR_BZ
+      close(unit)
+      write(*,*) "Precomputed eigen-data written to:", trim(fname)
+   end subroutine save_precomputed_eigen_data
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+   subroutine load_precomputed_eigen_data(fname, evalues_BZ, evecR_BZ, kpoints_BZ, nkBZ)
+      implicit none
+      character(len=*), intent(in) :: fname
+      integer, intent(out) :: nkBZ
+      complex(kind=pc), allocatable, intent(out) :: evalues_BZ(:,:)
+      complex(kind=pc), allocatable, intent(out) :: evecR_BZ(:,:,:)
+      real(kind=pc), allocatable, intent(out) :: kpoints_BZ(:,:)
+      integer :: iostat, unit, nkBZ_file, naucell_file, twonaucell_file
+
+      unit = 88
+      open(unit=unit, file=trim(fname), status='old', action='read', form='unformatted', iostat=iostat)
+      if( iostat /= 0 ) then
+         write(*,*) "Error: could not open eigen-data file for reading:", trim(fname)
+         error stop
+      end if
+      read(unit) nkBZ_file, naucell_file, twonaucell_file
+      if( naucell_file /= naucell .or. twonaucell_file /= twonaucell ) then
+         write(*,*) "Error: eigen-data file metadata mismatch."
+         write(*,*) "  expected naucell=", naucell, " twonaucell=", twonaucell
+         write(*,*) "  found    naucell=", naucell_file, " twonaucell=", twonaucell_file
+         error stop
+      end if
+      nkBZ = nkBZ_file
+      if( allocated(kpoints_BZ) ) deallocate(kpoints_BZ)
+      if( allocated(evalues_BZ) ) deallocate(evalues_BZ)
+      if( allocated(evecR_BZ) ) deallocate(evecR_BZ)
+      allocate(kpoints_BZ(nkBZ,3), evalues_BZ(nkBZ,twonaucell), evecR_BZ(nkBZ,twonaucell,twonaucell))
+      read(unit) kpoints_BZ
+      read(unit) evalues_BZ
+      read(unit) evecR_BZ
+      close(unit)
+      write(*,*) "Precomputed eigen-data read from:", trim(fname)
+      write(*,*) "  BZ mesh points:", nkBZ
+   end subroutine load_precomputed_eigen_data
+
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
    function rotationmatrix(phi,theta)
       !Return the rotation matrix given an angle phi and a theta

@@ -9,11 +9,14 @@ program dispersion
    external :: bogoliubov_transf
    external :: two_magnon_Szz             
    external :: compute_two_magnon_spectrum
+   external :: compute_two_magnon_spectrum_from_precomputed
 !$ integer :: nthreads,mythread
 !$ integer(kind = OMP_lock_kind) :: lck
-   integer :: i,j,m, info=0, SDIM 
+   integer :: i,j,m, info=0, SDIM, nkBZ
    real(kind=pc) :: k(3), summation
    complex(kind=pc), allocatable :: Dmatrix(:,:,:), evalues(:), evaluesTOT(:,:), leftevector(:,:), rightevector(:,:), rightevectorTOT(:,:,:), halfevector(:,:), evectorUnfol(:,:,:,:), halfevalues(:), diagonal(:,:), nodiagonal(:,:) !Dmatrix is the one to be diagonalized to provide the spinwave dispersion. evalues store the eigen energies from this diagonalization, left/rightevector store the eigenvectors.
+   complex(kind=pc), allocatable :: evalues_BZ(:,:), rightevector_BZ(:,:,:)
+   real(kind=pc), allocatable :: kpoints_BZ(:,:)
    complex(kind=pc), allocatable :: work(:) !work space for the diagonalization routine.
    double precision, allocatable :: rwork(:), rwork2(:) !work space for the diagonalization routine.
    logical, allocatable :: bwork(:) !work space for the diagonalization routine.
@@ -133,9 +136,29 @@ program dispersion
    ! Uses rightevectorTOT(effnkpt, twonaucell, twonaucell) and
    !      evaluesTOT(effnkpt, twonaucell)
    ! which were already filled during the k-point loop (lines 112-113).
-   write(*,*) "Computing two-magnon S^zz spectrum ..."
-   call compute_two_magnon_spectrum(rightevectorTOT, evaluesTOT)
-   ! ---------------------------------------------------------------------
+   if (compute_two_magnon) then
+      
+      if (kpoint_mesh) then
+         load_eigen_data = .false.
+         save_eigen_data = .true.
+      else
+         load_eigen_data = .true.
+         save_eigen_data = .false.
+      end if
+
+      if (load_eigen_data) then
+         write(*,*) "Computing two-magnon S^zz spectrum ..."
+         call load_precomputed_eigen_data(eigen_data_file, evalues_BZ, rightevector_BZ, kpoints_BZ, nkBZ)
+         call compute_two_magnon_spectrum_from_precomputed(rightevector_BZ, evalues_BZ, kpoints_BZ, nkBZ)
+      ! else
+      !    call compute_two_magnon_spectrum(rightevectorTOT, evaluesTOT)
+      end if
+
+   end if
+
+   if (save_eigen_data) then
+      call save_precomputed_eigen_data(eigen_data_file, evaluesTOT, rightevectorTOT, kpoints, effnkpt)
+   end if
 
    !Storage making
    call outputdata( disp_matrix, disp_imag_matrix, spectra, ine_intensities, expected_valueS, rightevectorTOT, evaluesTOT )
