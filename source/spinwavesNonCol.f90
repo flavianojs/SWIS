@@ -15,6 +15,7 @@ program dispersion
    integer :: i,j,m, info=0, SDIM, nkBZ
    real(kind=pc) :: k(3), summation
    complex(kind=pc), allocatable :: Dmatrix(:,:,:), evalues(:), evaluesTOT(:,:), leftevector(:,:), rightevector(:,:), rightevectorTOT(:,:,:), halfevector(:,:), evectorUnfol(:,:,:,:), halfevalues(:), diagonal(:,:), nodiagonal(:,:) !Dmatrix is the one to be diagonalized to provide the spinwave dispersion. evalues store the eigen energies from this diagonalization, left/rightevector store the eigenvectors.
+   ! NEW: Variables for two-magnon calculation with precomputed data
    complex(kind=pc), allocatable :: evalues_BZ(:,:), rightevector_BZ(:,:,:)
    real(kind=pc), allocatable :: kpoints_BZ(:,:)
    complex(kind=pc), allocatable :: work(:) !work space for the diagonalization routine.
@@ -135,7 +136,7 @@ program dispersion
 
    ! Uses rightevectorTOT(effnkpt, twonaucell, twonaucell) and
    !      evaluesTOT(effnkpt, twonaucell)
-   ! which were already filled during the k-point loop (lines 112-113).
+   ! which were already filled during the k-point loop.
    if (compute_two_magnon) then
       
       if (kpoint_mesh) then
@@ -148,10 +149,16 @@ program dispersion
 
       if (load_eigen_data) then
          write(*,*) "Computing two-magnon S^zz spectrum ..."
+         ! Allocate the BZ arrays before loading
+         allocate(kpoints_BZ(nkBZ, 3))
+         allocate(evalues_BZ(nkBZ, twonaucell))
+         allocate(rightevector_BZ(nkBZ, twonaucell, twonaucell))
+         
          call load_precomputed_eigen_data(eigen_data_file, evalues_BZ, rightevector_BZ, kpoints_BZ, nkBZ)
          call compute_two_magnon_spectrum_from_precomputed(rightevector_BZ, evalues_BZ, kpoints_BZ, nkBZ)
-      ! else
-      !    call compute_two_magnon_spectrum(rightevectorTOT, evaluesTOT)
+         ! call compute_two_magnon_spectrum(rightevectorTOT, evaluesTOT)
+
+         deallocate(kpoints_BZ, evalues_BZ, rightevector_BZ)
       end if
 
    end if
@@ -176,22 +183,3 @@ program dispersion
 !$omp end parallel
 
 end program dispersion
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
