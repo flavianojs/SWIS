@@ -1,0 +1,30 @@
+cff-version: 1.0.0
+message: "If you use SWIS, please cite both the software and the associated paper (Phys. Rev. B 97, 024431, listed under references)."
+type: software
+title: "SWIS: spin waves and inelastic scattering of noncollinear magnets"
+authors:
+  - family-names: "dos Santos"
+    given-names: "Flaviano José"
+    orcid: "https://orcid.org/0000-0003-0957-6869"
+    affiliation: "Centro Brasileiro de Pesquisas Físicas (CBPF)"
+license: MIT
+repository-code: "https://github.com/flavianojs/SWIS"
+references:
+  - type: article
+    title: "Spin-resolved inelastic electron scattering by spin waves in noncollinear magnets"
+    authors:
+      - family-names: "dos Santos"
+        given-names: "Flaviano José"
+      - family-names: "dos Santos Dias"
+        given-names: "Manuel"
+      - family-names: "Guimarães"
+        given-names: "Filipe Souza Mendes"
+      - family-names: "Bouaziz"
+        given-names: "Juba"
+      - family-names: "Lounis"
+        given-names: "Samir"
+    journal: "Physical Review B"
+    volume: 97
+    start: "024431"
+    year: 2018
+    doi: "10.1103/PhysRevB.97.024431"
