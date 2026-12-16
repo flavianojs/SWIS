@@ -52,13 +52,15 @@ ifx -o main.exe mod_global.o bogoliubov_transf.o spinwavesNonCol.o -qmkl -fopenm
 
 ## How to cite
 
-If you use SWIS in your research, please cite:
+If you use SWIS in your research, please cite **both** the code and the associated paper:
 
-dos Santos, F. J., Zenodo (2026)
-https://doi.org/10.5281/zenodo.25294087
+dos Santos, F. J., SWIS, Zenodo (2026)\
+https://doi.org/10.5281/zenodo.25293749
 
 dos Santos, F. J. et al., Phys. Rev. B 97, 024431 (2018)\
 https://doi.org/10.1103/PhysRevB.97.024431
+
+For the full theory, see also:
 
 dos Santos, F. J., PhD Thesis, RWTH Aachen University & Forschungszentrum Jülich GmbH (2019)\
 DOI: 10.18154/RWTH-2020-01879\
@@ -69,7 +71,7 @@ https://publications.rwth-aachen.de/record/782441
   author = {dos Santos, Flaviano Jos{\'e}},
   title  = {{SWIS}: spin waves and inelastic scattering of noncollinear magnets},
   year   = {2026},
-  doi    = {10.5281/zenodo.XXXXXXX},
+  doi    = {10.5281/zenodo.25293749},
   url    = {https://github.com/flavianojs/SWIS}
 }
 
@@ -87,9 +89,9 @@ https://publications.rwth-aachen.de/record/782441
 	title = {First-principles study of collective spin excitations in noncollinear magnets},
 	isbn = {978-3-95806-459-1},
 	url = {https://publications.rwth-aachen.de/record/782441},
-	doi = {39275},
-	school = {Forschungszentrum Jülich GmbH, Zentralbibliothek, Verlag},
-	author = {dos Santos, Flaviano José and Mazzarello, Riccardo and Lounis, Samir},
+	doi = {10.18154/RWTH-2020-01879},
+	school = {RWTH Aachen University},
+	author = {dos Santos, Flaviano Jos{\'e}},
 	year = {2020},
 	note = {Number: RWTH-2020-01879},
 }

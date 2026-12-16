@@ -133,6 +133,9 @@ program dispersion
 
    !Display the input parameters
    call printinginput()
+
+   !Display how to cite SWIS
+   call printcitation()
  
 !$omp parallel
 !$ if(omp_get_thread_num()==0) then

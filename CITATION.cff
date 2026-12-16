@@ -1,4 +1,4 @@
-cff-version: 1.0.0
+cff-version: 1.2.0
 message: "If you use SWIS, please cite both the software and the associated paper (Phys. Rev. B 97, 024431, listed under references)."
 type: software
 title: "SWIS: spin waves and inelastic scattering of noncollinear magnets"
@@ -7,6 +7,9 @@ authors:
     given-names: "Flaviano José"
     orcid: "https://orcid.org/0000-0003-0957-6869"
     affiliation: "Centro Brasileiro de Pesquisas Físicas (CBPF)"
+version: "1.0.0"
+date-released: "2026-12-16"
+doi: "10.5281/zenodo.25293749"
 license: MIT
 repository-code: "https://github.com/flavianojs/SWIS"
 references:

@@ -1826,6 +1826,18 @@ contains
    end subroutine printtime
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+   subroutine printcitation()
+      !Subroutine to display how to cite SWIS.
+      implicit none
+
+      print *
+      print "(a)", "If you use SWIS in your research, please cite both the code and the associated paper:"
+      print "(a)", "  F. J. dos Santos, SWIS, Zenodo (2026), https://doi.org/10.5281/zenodo.25293749"
+      print "(a)", "  F. J. dos Santos et al., Phys. Rev. B 97, 024431 (2018), https://doi.org/10.1103/PhysRevB.97.024431"
+      print *
+   end subroutine printcitation
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
    subroutine getriddegeneracy(i,evalues,rightevector,halfevalues,halfrightevector)
       implicit none
       integer, intent(in) :: i
