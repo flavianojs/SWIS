@@ -8,6 +8,7 @@ It was written and developed by **Flaviano José dos Santos**.
 ## Features
 - Calculation of spin-wave dispersion for general noncollinear magnetic states.
 - Computation of spin-polarized inelastic neutron scattering spectra.
+- One-magnon and non-interacting two-magnon neutron cross sections on a common absolute scale, for magnetic supercells.
 - Flexible setup for different lattice geometries and interaction parameters.
 - Designed for research on frustrated magnets, complex spin textures, and more.
 
@@ -44,31 +45,45 @@ The executable will created inside of a "build" folder.
 ```
 ifx -c mod_global.f90 -qmkl -fopenmp -llapack -lblas
 ifx -c bogoliubov_transf.f90 -qmkl -fopenmp -llapack -lblas
+ifx -c two_magnon_Szz.f90 -qmkl -fopenmp -llapack -lblas
 ifx -c spinwavesNonCol.f90 -qmkl -fopenmp -llapack -lblas
-ifx -o main.exe mod_global.o bogoliubov_transf.o spinwavesNonCol.o -qmkl -fopenmp
+ifx -o main.exe mod_global.o bogoliubov_transf.o two_magnon_Szz.o spinwavesNonCol.o -qmkl -fopenmp
 ```
 
 ---
 
-## Using precomputed eigen-data
+## One- and two-magnon cross section
 
-To store eigenvalues and eigenvectors from a pre-run on a uniform k-point mesh, set the following in your inputcard:
+With `compute_two_magnon = .true.`, SWIS computes the one-magnon and the non-interacting two-magnon
+(longitudinal) terms of the neutron cross section, per spin and on the same absolute scale, including
+the polarization factor (no magnetic form factor). It takes two runs with the same inputcard, both with
+`compute_two_magnon = .true.`:
 
-```
-kpoint_mesh = .true.
-save_eigen_data = .true.
-eigen_data_file = 'precomputed_eigen.dat'
-```
+1. **Mesh run**: `kpoint_mesh = .true.` and `npt_BZ = N`. SWIS diagonalizes the Hamiltonian on a mesh
+   of N points along each dimension of the Brillouin zone of the magnetic (super)cell and stores the
+   eigenvalues and eigenvectors in `eigen_data_file` (default `precomputed_eigen.dat`; it can take
+   several GB for large supercells).
+2. **Path run**: `kpoint_mesh = .false.`, with the path in `syptsMataux`. SWIS reads the stored mesh and
+   writes, along the path,
+   - `two_magnon_<suffix>.dat`: the two-magnon term,
+   - `outputfiles/one_magnon_<suffix>.dat`: the one-magnon term on the same energy bins,
+   - `outputfiles/sites_<suffix>.dat`: positions and local frames of the sites.
 
-Then run a second calculation on a k-path with:
+   The first column is the path coordinate, followed by (ω, S(ω)) pairs; S is per spin, in 1/meV,
+   with a Lorentzian broadening of half-width `eta`. Integrated over energy and averaged over the
+   Brillouin zone, the two terms give S(1 + 2ΔS) and ΔS(1 + ΔS) + |m|² per spin.
 
-```
-load_eigen_data = .true.
-compute_two_magnon = .true.
-eigen_data_file = 'precomputed_eigen.dat'
-```
+## Changes in version 1.1.0
 
-This lets the code reuse the BZ mesh eigen-data for two-magnon spectrum computation along the path.
+- New: one- and two-magnon cross sections on a common absolute scale (see above).
+- Fixed: the Bogoliubov eigenvectors are normalized to R†gR = g (bosonic normalization). Version 1.0.0
+  used eigenvectors of unit Euclidean norm, so the one-magnon intensities (`disp_unfol_*.dat`,
+  `ine_intensities_*.dat`) of states with anomalous (pairing) terms, such as antiferromagnets and
+  noncollinear states, were off by mode-dependent factors. Magnon energies are unchanged. States
+  without anomalous terms, such as a collinear ferromagnet with the anisotropy axis along the spins,
+  keep their intensities, except that zero-energy (Goldstone) modes are now excluded from all
+  intensities.
+- The makefile and the manual compilation include `two_magnon_Szz.f90`.
 
 ## How to cite
 

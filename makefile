@@ -12,11 +12,13 @@ BIN_DIR := $(BUILD_DIR)/
 # Specific source files (in compilation order)
 MOD_GLOBAL := $(SRC_DIR)/mod_global.f90
 BOGOLIUBOV := $(SRC_DIR)/bogoliubov_transf.f90
+TWO_MAGNON := $(SRC_DIR)/two_magnon_Szz.f90
 MAIN_PROGRAM := $(SRC_DIR)/spinwavesNonCol.f90
 
 # Object files
 OBJ_GLOBAL := $(OBJ_DIR)/mod_global.o
 OBJ_BOGOLIUBOV := $(OBJ_DIR)/bogoliubov_transf.o
+OBJ_TWO_MAGNON := $(OBJ_DIR)/two_magnon_Szz.o
 OBJ_MAIN := $(OBJ_DIR)/spinwavesNonCol.o
 
 # Module files (.mod) - these will be created in OBJ_DIR
@@ -24,7 +26,7 @@ MOD_GLOBAL_MOD := $(OBJ_DIR)/mod_global.mod
 MOD_BOGOLIUBOV_MOD := $(OBJ_DIR)/bogoliubov_transf.mod
 
 # All object files
-OBJS := $(OBJ_GLOBAL) $(OBJ_BOGOLIUBOV) $(OBJ_MAIN)
+OBJS := $(OBJ_GLOBAL) $(OBJ_BOGOLIUBOV) $(OBJ_TWO_MAGNON) $(OBJ_MAIN)
 
 # Target executable - named main.exe
 TARGET := $(BIN_DIR)/main.exe
@@ -50,6 +52,10 @@ $(OBJ_MAIN): $(MAIN_PROGRAM) $(MOD_GLOBAL_MOD) $(MOD_BOGOLIUBOV_MOD)
 
 # bogoliubov_transf depends on mod_global
 $(OBJ_BOGOLIUBOV): $(BOGOLIUBOV) $(MOD_GLOBAL_MOD)
+	$(FC) $(FFLAGS) -module $(OBJ_DIR) -c $< -o $@
+
+# two_magnon_Szz depends on mod_global
+$(OBJ_TWO_MAGNON): $(TWO_MAGNON) $(MOD_GLOBAL_MOD)
 	$(FC) $(FFLAGS) -module $(OBJ_DIR) -c $< -o $@
 
 # mod_global (independent module)
@@ -90,7 +96,8 @@ info:
 	@echo "Source files:"
 	@echo "  1. $(MOD_GLOBAL) (module)"
 	@echo "  2. $(BOGOLIUBOV) (module, depends on mod_global)"
-	@echo "  3. $(MAIN_PROGRAM) (main program)"
+	@echo "  3. $(TWO_MAGNON) (two-magnon spectrum, depends on mod_global)"
+	@echo "  4. $(MAIN_PROGRAM) (main program)"
 	@echo ""
 	@echo "Target executable: $(TARGET)"
 	@echo "Build directory: $(BUILD_DIR)"
@@ -113,6 +120,7 @@ debug:
 	@echo "Compilation commands:"
 	@echo "  mod_global: $(FC) $(FFLAGS) -module $(OBJ_DIR) -c $(MOD_GLOBAL) -o $(OBJ_GLOBAL)"
 	@echo "  bogoliubov: $(FC) $(FFLAGS) -module $(OBJ_DIR) -c $(BOGOLIUBOV) -o $(OBJ_BOGOLIUBOV)"
+	@echo "  two_magnon: $(FC) $(FFLAGS) -module $(OBJ_DIR) -c $(TWO_MAGNON) -o $(OBJ_TWO_MAGNON)"
 	@echo "  main: $(FC) $(FFLAGS) -module $(OBJ_DIR) -c $(MAIN_PROGRAM) -o $(OBJ_MAIN)"
 	@echo "  link: $(FC) $(LDFLAGS) $(OBJS) -o $(TARGET)"
 
@@ -127,6 +135,7 @@ help:
 	@echo "Project Structure:"
 	@echo "  source/mod_global.f90          - Global definitions module"
 	@echo "  source/bogoliubov_transf.f90   - Bogoliubov transformation module"
+	@echo "  source/two_magnon_Szz.f90      - Two-magnon spectrum"
 	@echo "  source/spinwavesNonCol.f90     - Main program"
 	@echo ""
 	@echo "Available targets:"
