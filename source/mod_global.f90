@@ -17,6 +17,7 @@ module mod_global
    integer :: dims(3) !Determines the dimension of the problem. Shall be filled by 1 or 0
    integer :: n_basis_cells(3) = [1.d0,1.d0,1.d0] !To expand the unit cell to form the simulation box
    integer :: npt, naucell, ncellpdim=2, npath, ncpdim ! n. of k-point in the disperion; n. of atom in the unit cell; number of real space unit cell for the Fourier transformation
+   integer :: npt_BZ = 0 ! npt for the BZ mesh for the two-magnon calculation
    integer :: twonaucell, effnkpt, nptomega=0, n_nndists=0
    integer :: max_num_kpt_path=50, max_num_ani=100
    integer, allocatable :: nkpt_npath(:)
@@ -51,7 +52,7 @@ module mod_global
    logical :: circular_cartesian_convertion_factor=.true. !Add the convertion term from circular to catersian spin compenents when computing the neutron scattering cross section
    logical :: save_eigen_data=.false.
    logical :: load_eigen_data=.false.
-   logical :: compute_two_magnon=.true.
+   logical :: compute_two_magnon=.false.
    character(len=200) :: eigen_data_file = 'precomputed_eigen.dat'
    integer :: mode=1
    integer :: spin_dyn = 1
@@ -199,7 +200,7 @@ contains
          dims, a1, a2, a3, latcons, naucell, ncellpdim, c1, c2, c3, internalunit, &
       !===== k path and energy sampling ==================================================
          npt, nptomega, npath, maxomega, minomega, eta, ncpdim, &
-         polarization1, polarization2, polarization3, &
+         polarization1, polarization2, polarization3, npt_BZ, &
       !===== inputing and controlling interactions =======================================
          Jnn, J_D_scaling, Dnn, nndist, all_Jnn, all_nndist, interactions_cutoff_radius, &
          hm0, muB, Si_aux, hmagunitvec, &
@@ -228,6 +229,12 @@ contains
 
       read(101, nml=input)
       !write(*,nml=input)
+
+      if(kpoint_mesh) then
+         if( npt_BZ > 0 ) then
+            npt = npt_BZ
+         end if
+      end if
 
       !Determining the number of nn interactions inputed
       do i=1, 20
@@ -1104,8 +1111,8 @@ contains
                   do l = 0, (npt-1)*dims(3)
                      counter = counter + 1
 
-                     k = b1*(dble(i)/npt) + b2*(dble(j)/npt) + b3*(dble(l)/npt) + symmpts(1,:)
-                  
+                     k = big_b1*(dble(i)/npt) + big_b2*(dble(j)/npt) + big_b3*(dble(l)/npt)
+                     
                      kpoints(counter, :) = k 
                      dkpoints(counter) = norm2(k-prevk)
 
@@ -2297,7 +2304,7 @@ contains
       open( unit=987, file=formt )
 
       do i=-2,2; do j=-2,2
-         write(333, fmt=*) (big_b1*i + big_b2*j)
+         write(333, fmt=*) (b1*i + b2*j)
       end do; end do
       write(333, fmt=*) "#"
 
@@ -2392,25 +2399,25 @@ contains
       write(333, fmt=*) "# ^ Reciprocal space lattice"
 
       write(333, fmt=*) 0.0, 0.0, 0.0 
-      write(333, fmt=*) big_b1
+      write(333, fmt=*) b1
       write(333, fmt=*) "# ^ b1"
       write(333, fmt=*) 0.0, 0.0, 0.0 
-      write(333, fmt=*) big_b2 
+      write(333, fmt=*) b2 
       write(333, fmt=*) "# ^ b2"
 
-      if( norm2(big_b1) > norm2(big_b1) ) then
-         larger = norm2(big_b1)
+      if( norm2(b1) > norm2(b2) ) then
+         larger = norm2(b1)
       else
-         larger = norm2(big_b2)
+         larger = norm2(b2)
       end if
 
       do m=-1,1; do n=-1,1
          do i=-1,1; do j=-1,1
-            k = (big_b1*i + big_b2*j)
+            k = (b1*i + b2*j)
             if( norm2(k) <= larger*1.2 ) then
                prevk = [-k(2), k(1), k(3)]
-               write(333, fmt=*) 0.5*k - 0.5*larger*prevk/norm2(prevk) + (big_b1*m + big_b2*n)   
-               write(333, fmt=*) 0.5*k + 0.5*larger*prevk/norm2(prevk) + (big_b1*m + big_b2*n)  
+               write(333, fmt=*) 0.5*k - 0.5*larger*prevk/norm2(prevk) + (b1*m + b2*n)   
+               write(333, fmt=*) 0.5*k + 0.5*larger*prevk/norm2(prevk) + (b1*m + b2*n)  
                write(333, fmt=*) "# ^ edge of the 1st BZ"
             end if
          end do; end do

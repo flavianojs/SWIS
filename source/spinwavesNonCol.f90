@@ -10,6 +10,7 @@ program dispersion
    external :: two_magnon_Szz             
    external :: compute_two_magnon_spectrum
    external :: compute_two_magnon_spectrum_from_precomputed
+   external :: compute_one_magnon_spectrum
 !$ integer :: nthreads,mythread
 !$ integer(kind = OMP_lock_kind) :: lck
    integer :: i,j,m, info=0, SDIM, nkBZ
@@ -138,6 +139,9 @@ program dispersion
    !      evaluesTOT(effnkpt, twonaucell)
    ! which were already filled during the k-point loop.
    if (compute_two_magnon) then
+
+      ! One-magnon intensity on the two-magnon energy bins and normalization (per spin)
+      call compute_one_magnon_spectrum(rightevectorTOT, evaluesTOT)
       
       if (kpoint_mesh) then
          load_eigen_data = .false.
