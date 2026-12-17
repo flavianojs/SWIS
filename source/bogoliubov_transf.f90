@@ -7,7 +7,11 @@ subroutine bogoliubov_transf(kpointindex,hamiltonian,evalues,leftevector,rightev
    real(kind=pc) :: summation
    character(len=10) :: format = 'f14.10'
    integer :: i, j
-   
+
+   ! zgeev returns eigenvectors of unit Euclidean norm. Rescale them (and g-orthogonalize degenerate
+   ! ones) so that R^dagger g R = diag(+-1), the normalization required for bosonic operators.
+   call paraunitary_normalization(kpointindex,evalues,rightevector)
+
    leftevector = trimatmul( g , trp_cjg(rightevector), g )
 
    return
@@ -76,3 +80,87 @@ subroutine bogoliubov_transf(kpointindex,hamiltonian,evalues,leftevector,rightev
    return
 
 end subroutine bogoliubov_transf
+
+subroutine paraunitary_normalization(kpointindex,evalues,rightevector)
+   ! Normalizes the eigenvectors of D(k) = g H(k) so that R^dagger g R = diag(+-1).
+   !
+   ! Eigenvectors with different eigenvalues are already g-orthogonal. Eigenvectors within a set of
+   ! degenerate eigenvalues (contiguous after 'sort') are not: for each such set the g-overlap matrix
+   ! M = R_s^dagger g R_s (Hermitian) is diagonalized, M = W lambda W^dagger, and R_s is replaced by
+   ! R_s W |lambda|^(-1/2). A single (non-degenerate) eigenvector is simply divided by sqrt(|lambda|).
+   ! Zero-energy (Goldstone) modes, |E| < goldstone_toler * max|E|, cannot be normalized: their g-norm
+   ! vanishes as E -> 0 and 1/sqrt(g-norm) diverges. Their eigenvectors are set to zero, which removes
+   ! them from the one- and two-magnon intensities, and they are reported. Any other direction with
+   ! |lambda| < norm_toler is left with unit Euclidean norm and reported.
+   use mod_global
+   implicit none
+   integer, intent(in) :: kpointindex
+   complex(kind=pc), intent(in) :: evalues(twonaucell)
+   complex(kind=pc), intent(inout) :: rightevector(twonaucell,twonaucell)
+   real(kind=pc), parameter :: deg_toler = 1.d-7    ! relative energy tolerance for degeneracy
+   real(kind=pc), parameter :: norm_toler = 1.d-8   ! smallest |g-norm| that is normalized
+   real(kind=pc), parameter :: goldstone_toler = 1.d-3   ! relative energy below which a mode is a Goldstone mode
+   real(kind=pc) :: energies(twonaucell), gdiag(twonaucell), scale_e, lambda(twonaucell), rwork(3*twonaucell)
+   complex(kind=pc) :: block(twonaucell,twonaucell), overlap(twonaucell,twonaucell), work(64*twonaucell)
+   integer :: i, j1, j2, m, info
+
+   energies = dble(evalues) + aimag(evalues)   ! same key as used by 'sort'
+   scale_e = max(maxval(abs(energies)), tiny(1.d0))
+   do i = 1, twonaucell
+      gdiag(i) = dble(g(i,i))
+   end do
+
+   j1 = 1
+   do while( j1 <= twonaucell )
+      ! degenerate set: columns j1..j2
+      j2 = j1
+      do while( j2 < twonaucell )
+         if( abs(energies(j2+1) - energies(j1)) > deg_toler*scale_e ) exit
+         j2 = j2 + 1
+      end do
+      m = j2 - j1 + 1
+
+      if( abs(energies(j1)) < goldstone_toler*scale_e ) then
+         rightevector(:,j1:j2) = (0.d0,0.d0)
+         do i = j1, j2
+            print '(a,i0,a,i0,a,es10.3,a)', " paraunitary_normalization: k point ", kpointindex, ", mode ", i, &
+                  ": energy ", energies(i), " is a zero-energy (Goldstone) mode; excluded."
+         end do
+         j1 = j2 + 1
+         cycle
+      end if
+
+      ! g-overlap matrix of the set, M = R_s^dagger g R_s, made exactly Hermitian
+      do i = 1, m
+         block(:,i) = gdiag(:) * rightevector(:,j1+i-1)
+      end do
+      overlap(1:m,1:m) = matmul( transpose(conjg(rightevector(:,j1:j2))), block(:,1:m) )
+      overlap(1:m,1:m) = 0.5d0*( overlap(1:m,1:m) + transpose(conjg(overlap(1:m,1:m))) )
+
+      if( m == 1 ) then
+         lambda(1) = dble(overlap(1,1))
+         overlap(1,1) = (1.d0,0.d0)
+      else
+         call zheev('V', 'U', m, overlap(1:m,1:m), m, lambda(1:m), work, size(work), rwork, info)
+         if( info /= 0 ) then
+            print *, "paraunitary_normalization: zheev failed, info = ", info, " k point = ", kpointindex, ". Stopping..."
+            stop
+         end if
+      end if
+
+      ! R_s <- R_s W |lambda|^(-1/2)
+      block(:,1:m) = matmul( rightevector(:,j1:j2), overlap(1:m,1:m) )
+      do i = 1, m
+         if( abs(lambda(i)) >= norm_toler ) then
+            block(:,i) = block(:,i) / sqrt(abs(lambda(i)))
+         else
+            print '(a,i0,a,i0,a,es10.3,a,es10.3,a)', " paraunitary_normalization: k point ", kpointindex, ", mode ", j1+i-1, &
+                  ": |g-norm| = ", abs(lambda(i)), " (energy ", energies(j1+i-1), ") is null; left unnormalized."
+         end if
+      end do
+      rightevector(:,j1:j2) = block(:,1:m)
+
+      j1 = j2 + 1
+   end do
+
+end subroutine paraunitary_normalization
