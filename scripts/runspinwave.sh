@@ -222,14 +222,14 @@ done
             if grep Linking compilation_log.dat
             then
                 rm compilation_log.dat
-                cd $DIR >/dev/null #not shows the path when going back to the working folder
+                cd "$DIR" >/dev/null #not shows the path when going back to the working folder
 
                 cp $source_folder/build/main.exe  $SWcode_executable
                 echo Executable moved from: $source_folder/build/main.exe to: $SWcode_executable
                 compiled=true
             else
                 rm compilation_log.dat
-                cd $DIR >/dev/null #not shows the path when going back to the working folder
+                cd "$DIR" >/dev/null #not shows the path when going back to the working folder
             fi
 
         else # if cmake=0
