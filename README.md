@@ -73,16 +73,22 @@ the polarization factor (no magnetic form factor). It takes two runs with the sa
    with a Lorentzian broadening of half-width `eta`. Integrated over energy and averaged over the
    Brillouin zone, the two terms give S(1 + 2ΔS) and ΔS(1 + ΔS) + |m|² per spin.
 
+   Both terms require the bosonic normalization of the eigenvectors, so with `compute_two_magnon = .true.`
+   (or `save_eigen_data = .true.`) the default of `paraunitary_norm` is `.true.` (see below).
+
 ## Changes in version 1.1.0
 
 - New: one- and two-magnon cross sections on a common absolute scale (see above).
-- Fixed: the Bogoliubov eigenvectors are normalized to R†gR = g (bosonic normalization). Version 1.0.0
-  used eigenvectors of unit Euclidean norm, so the one-magnon intensities (`disp_unfol_*.dat`,
-  `ine_intensities_*.dat`) of states with anomalous (pairing) terms, such as antiferromagnets and
-  noncollinear states, were off by mode-dependent factors. Magnon energies are unchanged. States
+- New input flag `paraunitary_norm`. With `.true.`, the Bogoliubov eigenvectors are normalized to
+  R†gR = g (bosonic normalization). The default is `.false.`, the behaviour of version 1.0.0, which uses
+  eigenvectors of unit Euclidean norm, except with `compute_two_magnon = .true.` or
+  `save_eigen_data = .true.`, where it is `.true.`. With unit Euclidean norm, the one-magnon intensities
+  (`disp_unfol_*.dat`, `ine_intensities_*.dat`) of states with anomalous (pairing) terms, such as
+  antiferromagnets and noncollinear states, are off by mode-dependent factors; set
+  `paraunitary_norm = .true.` for these states. Magnon energies do not depend on the flag. States
   without anomalous terms, such as a collinear ferromagnet with the anisotropy axis along the spins,
-  keep their intensities, except that zero-energy (Goldstone) modes are now excluded from all
-  intensities.
+  have the same intensities either way, except that with `.true.` zero-energy (Goldstone) modes are
+  excluded from all intensities.
 - The makefile and the manual compilation include `two_magnon_Szz.f90`.
 
 ## How to cite

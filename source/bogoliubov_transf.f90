@@ -8,9 +8,10 @@ subroutine bogoliubov_transf(kpointindex,hamiltonian,evalues,leftevector,rightev
    character(len=10) :: format = 'f14.10'
    integer :: i, j
 
-   ! zgeev returns eigenvectors of unit Euclidean norm. Rescale them (and g-orthogonalize degenerate
-   ! ones) so that R^dagger g R = diag(+-1), the normalization required for bosonic operators.
-   call paraunitary_normalization(kpointindex,evalues,rightevector)
+   ! zgeev returns eigenvectors of unit Euclidean norm. With paraunitary_norm, rescale them (and
+   ! g-orthogonalize degenerate ones) so that R^dagger g R = diag(+-1), the normalization required for
+   ! bosonic operators. Without it, the eigenvectors are used as in version 1.0.0.
+   if(paraunitary_norm) call paraunitary_normalization(kpointindex,evalues,rightevector)
 
    leftevector = trimatmul( g , trp_cjg(rightevector), g )
 

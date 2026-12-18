@@ -53,6 +53,7 @@ module mod_global
    logical :: save_eigen_data=.false.
    logical :: load_eigen_data=.false.
    logical :: compute_two_magnon=.false.
+   logical :: paraunitary_norm=.false. !Normalize the Bogoliubov eigenvectors to R^dagger g R = g (bosonic normalization). .false. keeps the unit Euclidean norm of v1.0.0. The default is .true. with compute_two_magnon or save_eigen_data
    character(len=200) :: eigen_data_file = 'precomputed_eigen.dat'
    integer :: mode=1
    integer :: spin_dyn = 1
@@ -188,6 +189,7 @@ contains
       character(len=100) :: word
       logical :: badindexing, flag1, file_exists
       logical :: spirit_input_given = .false., c1c2c3set_given = .false.
+      logical :: paraunitary_norm_given
 
       ! c0 = [0.123456789, 0.123456789, 0.123456789]
       ! c1 = c0
@@ -211,7 +213,7 @@ contains
          toprint, printD, toprint_Rij, spirit_old_method, atoms_distinguisable, &
          kpoint_mesh, Tneel, neutron_factor, circular_cartesian_convertion_factor, &
          plot_supercell_BZ, &
-         save_eigen_data, load_eigen_data, compute_two_magnon, eigen_data_file, &
+         save_eigen_data, load_eigen_data, compute_two_magnon, eigen_data_file, paraunitary_norm, &
          mode, spin_dyn, zero_toler 
 
       namelist /input2/ Uweight, syptsMataux, basisname, pairfile, latticefile, n_anisotropy_aux
@@ -227,12 +229,32 @@ contains
          error stop 
       end if
 
+      !The default of paraunitary_norm depends on compute_two_magnon (see below). To tell whether the
+      !inputcard sets it, the namelist is read twice with opposite initial values.
+      paraunitary_norm = .true.
       read(101, nml=input)
+      paraunitary_norm_given = paraunitary_norm
+      rewind(101)
+      paraunitary_norm = .false.
+      read(101, nml=input)
+      paraunitary_norm_given = paraunitary_norm .eqv. paraunitary_norm_given
       !write(*,nml=input)
 
       if(kpoint_mesh) then
          if( npt_BZ > 0 ) then
             npt = npt_BZ
+         end if
+      end if
+
+      !The two-magnon spectrum, and the eigen data stored for it, require the bosonic normalization,
+      !so it is their default
+      if( compute_two_magnon .or. save_eigen_data ) then
+         if( .not. paraunitary_norm_given ) then
+            paraunitary_norm = .true.
+            print "(a)", " compute_two_magnon or save_eigen_data is on: paraunitary_norm = .true. by default"
+         else if( .not. paraunitary_norm ) then
+            print "(a)", " WARNING: paraunitary_norm = .false. with compute_two_magnon or save_eigen_data."
+            print "(a)", "          The one- and two-magnon spectra require paraunitary_norm = .true."
          end if
       end if
 
@@ -1660,6 +1682,7 @@ contains
       print *
       print "(4(a,f5.2),a)", " Jnn =", Jnn, "d0, Dnn =", Dnn, "d0, kanis =", kanis, "d0, hm0 =", hm0, "d0,"
       print "(3(a,f5.2),a)", " hmagunitvec = ",hmagunitvec(1), "d0 ",hmagunitvec(2), "d0 ",hmagunitvec(3), "d0,"
+      print "(a,l1)", " paraunitary_norm = ", paraunitary_norm
       print *
       print "(a)", " syptsMat = "
       do i = 1, npath+1
